@@ -11,6 +11,10 @@
     <Project Path="RoutingEmitLogDirect/RoutingEmitLogDirect.csproj" />
     <Project Path="RoutingReceiveLogsDirect/RoutingReceiveLogsDirect.csproj" />
   </Folder>
+  <Folder Name="/RPC/">
+    <Project Path="RPCClient/RPCClient.csproj" />
+    <Project Path="RPCServer/RPCServer.csproj" />
+  </Folder>
   <Folder Name="/Topics/">
     <Project Path="TopicsEmitLogTopic/TopicsEmitLogTopic.csproj" />
     <Project Path="TopicsReceiveLogsTopic/TopicsReceiveLogsTopic.csproj" />
