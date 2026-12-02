@@ -22,7 +22,7 @@ public class Program
 
         await streamSystem.CreateStream(new StreamSpec(_streamName));
 
-        CountdownEvent countdownEvent = new(_messageCount);
+        using CountdownEvent countdownEvent = new(_messageCount);
 
         Producer producer = await Producer.Create(new ProducerConfig(streamSystem, _streamName)
         {
