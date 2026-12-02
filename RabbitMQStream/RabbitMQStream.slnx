@@ -3,4 +3,8 @@
     <Project Path="HelloWorldReceive/HelloWorldReceive.csproj" />
     <Project Path="HelloWorldSend/HelloWorldSend.csproj" />
   </Folder>
+  <Folder Name="/Offset Tracking/">
+    <Project Path="OffsetTrackingReceive/OffsetTrackingReceive.csproj" />
+    <Project Path="OffsetTrackingSend/OffsetTrackingSend.csproj" />
+  </Folder>
 </Solution>
