@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/Hello World/">
+    <Project Path="HelloWorldReceive/HelloWorldReceive.csproj" />
+    <Project Path="HelloWorldSend/HelloWorldSend.csproj" />
+  </Folder>
+</Solution>
