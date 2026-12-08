@@ -1,9 +1,13 @@
 <Solution>
+  <Folder Name="/Confluent/">
+    <Project Path="ConfluentConsumer/ConfluentConsumer.csproj" />
+    <Project Path="ConfluentProducer/ConfluentProducer.csproj" />
+  </Folder>
   <Folder Name="/Medium/">
     <Project Path="KafkaConsumer/KafkaConsumer.csproj" Id="f4acaef4-c504-4437-a928-545ac8b17896" />
     <Project Path="KafkaProducer/KafkaProducer.csproj" />
   </Folder>
-  <Folder Name="/Solution Items/">
+  <Folder Name="/Medium/IaC/">
     <File Path="docker-compose-medium.yml" />
   </Folder>
 </Solution>
