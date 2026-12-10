@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace ConfluentWikiEditStreamProducer.Workers
 {
-    public class KafkaWorker(IWikiStreamService wikiStreamService, IProducer<string, string> producer, ILogger<KafkaWorker> logger) : BackgroundService
+    public class ProducerWorker(IWikiStreamService wikiStreamService, IProducer<string, string> producer, ILogger<ProducerWorker> logger) : BackgroundService
     {
         private const string TopicName = "wikimedia-recentchange";
 

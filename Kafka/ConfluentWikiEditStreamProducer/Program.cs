@@ -43,7 +43,7 @@ builder.Services.AddSingleton<IProducer<string, string>>(sp =>
 });
 
 
-builder.Services.AddHostedService<KafkaWorker>();
+builder.Services.AddHostedService<ProducerWorker>();
 
 
 using IHost host = builder.Build();

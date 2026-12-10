@@ -10,6 +10,10 @@ namespace ConfluentWikiEditStreamProducer.Configuration
         [Required]
         public string BootstrapServers { get; set; } = string.Empty;
 
+        public SecurityProtocol SecurityProtocol { get; set; } = SecurityProtocol.SaslSsl;
+
+        public SaslMechanism SaslMechanism { get; set; } = SaslMechanism.Plain;
+
         public string SaslUsername { get; set; } = string.Empty;
 
         public string SaslPassword { get; set; } = string.Empty;
@@ -27,10 +31,10 @@ namespace ConfluentWikiEditStreamProducer.Configuration
                 EnableIdempotence = EnableIdempotence
             };
 
-            if (!string.IsNullOrWhiteSpace(SaslUsername) && !string.IsNullOrWhiteSpace(SaslPassword))
+            if (SecurityProtocol == SecurityProtocol.SaslSsl)
             {
-                config.SecurityProtocol = SecurityProtocol.SaslSsl;
-                config.SaslMechanism = SaslMechanism.Plain;
+                config.SecurityProtocol = SecurityProtocol;
+                config.SaslMechanism = SaslMechanism;
                 config.SaslUsername = SaslUsername;
                 config.SaslPassword = SaslPassword;
             }
