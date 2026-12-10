@@ -1,11 +1,13 @@
 ﻿using Confluent.Kafka;
+using ConfluentWikiEditStreamConsumer.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System.Text.Json;
 
 namespace ConfluentWikiEditStreamConsumer.Workers
 {
-    public class ConsumerWorker(IConsumer<string, string> consumer, ILogger<ConsumerWorker> logger) : BackgroundService
+    public class ConsumerWorker(IConsumer<string, string> consumer, IOptions<KafkaOptions> options, ILogger<ConsumerWorker> logger) : BackgroundService
     {
         private const string TopicName = "wikimedia-recentchange";
 
@@ -25,10 +27,19 @@ namespace ConfluentWikiEditStreamConsumer.Workers
                         if (consumeResult?.Message is null) { continue; }
 
                         Display(consumeResult.Message.Key, consumeResult.Message.Value);
+
+                        if (!options.Value.EnableAutoCommit)
+                        {
+                            consumer.Commit(consumeResult);
+                        }                        
                     }
                     catch (ConsumeException ex)
                     {
                         logger.LogError(ex, "Kafka consume error: {Reason}", ex.Error.Reason);
+                    }
+                    catch (KafkaException ex)
+                    {
+                        logger.LogError(ex, "Kafka error: {Reason}", ex.Error.Reason);
                     }
                 }
             }
@@ -44,62 +55,58 @@ namespace ConfluentWikiEditStreamConsumer.Workers
 
         private void Display(string key, string jsonData)
         {
-            string title = "";
-            string title_url = "";
-            string comment = "";
-
-            string topic = "";
-            int partition = 0;
-            long offset = 0;            
-
             try
             {
                 using JsonDocument jsonDocument = JsonDocument.Parse(jsonData);
                 JsonElement jsonElement = jsonDocument.RootElement;
 
-                if (jsonElement.TryGetProperty("title", out JsonElement titleProp))
+                if (jsonElement.ValueKind != JsonValueKind.Object)
                 {
-                    title = titleProp.GetString() ?? "";
-                }
-                if (jsonElement.TryGetProperty("title_url", out JsonElement title_urlProp))
-                {
-                    title_url = title_urlProp.GetString() ?? "";
-                }
-                if (jsonElement.TryGetProperty("comment", out JsonElement commentProp))
-                {
-                    comment = commentProp.GetString() ?? "";
+                    logger.LogWarning("Skipping Kafka message with a non-object JSON root: {Key}", key);
+                    return;
                 }
 
-                if (jsonElement.TryGetProperty("meta", out JsonElement mettaProp))
+                string title = ReadString(jsonElement, "title");
+                string titleUrl = ReadString(jsonElement, "title_url");
+                string comment = ReadString(jsonElement, "comment");
+
+                string topic = "";
+                int partition = 0;
+                long offset = 0;
+
+                if (jsonElement.TryGetProperty("meta", out JsonElement meta) &&
+                    meta.ValueKind == JsonValueKind.Object)
                 {
-                    if (mettaProp.TryGetProperty("topic", out JsonElement topicProp))
-                    {
-                        topic = topicProp.GetString() ?? "";
-                    }
-                    if (mettaProp.TryGetProperty("partition", out JsonElement partitionProp))
-                    {
-                        partition = partitionProp.GetInt32();
-                    }
-                    if (mettaProp.TryGetProperty("offset", out JsonElement offsetProp))
-                    {
-                        offset = offsetProp.GetInt64();
-                    }
+                    topic = ReadString(meta, "topic");
+
+                    if (meta.TryGetProperty("partition", out JsonElement partitionProp))
+                        partitionProp.TryGetInt32(out partition);
+
+                    if (meta.TryGetProperty("offset", out JsonElement offsetProp))
+                        offsetProp.TryGetInt64(out offset);
                 }
-                
+
+                Console.WriteLine($"Consume {key}");
+                Console.WriteLine($" title: {title}");
+                Console.WriteLine($" title_url: {titleUrl}");
+                Console.WriteLine($" comment: {comment}");
+                Console.WriteLine($" topic: {topic}");
+                Console.WriteLine($" partition: {partition}");
+                Console.WriteLine($" offset: {offset}");
+                Console.WriteLine("------");
             }
-            catch(JsonException ex)
+            catch (JsonException ex)
             {
-                logger.LogWarning(ex, "Json Error");
+                logger.LogWarning(ex, "Skipping malformed JSON message: {Key}", key);
             }
+        }
 
-            Console.WriteLine($"Consume {key}");
-            Console.WriteLine($" title: {title}");
-            Console.WriteLine($" title_url: {title_url}");
-            Console.WriteLine($" comment: {comment}");
-            Console.WriteLine($" topic: {topic}");
-            Console.WriteLine($" partition: {partition}");
-            Console.WriteLine($" offset: {offset}");
-            Console.WriteLine("------");
+        private static string ReadString(JsonElement element, string propertyName)
+        {
+            return element.TryGetProperty(propertyName, out JsonElement value) &&
+                   value.ValueKind == JsonValueKind.String
+                ? value.GetString() ?? ""
+                : "";
         }
     }
 }
