@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Confluent WikiEditStream/">
+    <Project Path="ConfluentWikiEditStreamConsumer/ConfluentWikiEditStreamConsumer.csproj" />
+    <Project Path="ConfluentWikiEditStreamProducer/ConfluentWikiEditStreamProducer.csproj" />
+  </Folder>
   <Folder Name="/Confluent/">
     <Project Path="ConfluentConsumer/ConfluentConsumer.csproj" />
     <Project Path="ConfluentProducer/ConfluentProducer.csproj" />
