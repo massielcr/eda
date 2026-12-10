@@ -20,13 +20,18 @@ namespace ConfluentWikiEditStreamProducer.Services
                     response = await httpClient.GetStreamAsync(options.Value.Uri, cancellationToken);
                     reader = new(response);
                 }
-                catch(OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
+                    logger.LogInformation("Stream cancelled");
                     yield break;
-                }  
-                catch(Exception ex)
+                }
+                catch (HttpRequestException ex)
                 {
-                    logger.LogWarning(ex, "Error ocurred");
+                    logger.LogWarning(ex, "Network error while connecting to Wikipedia stream");
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Unexpected error in stream processing");
                 }
 
                 try

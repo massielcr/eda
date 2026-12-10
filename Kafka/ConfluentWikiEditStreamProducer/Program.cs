@@ -1,5 +1,6 @@
 ﻿using Confluent.Kafka;
 using ConfluentWikiEditStreamProducer.Configuration;
+using ConfluentWikiEditStreamProducer.Services;
 using ConfluentWikiEditStreamProducer.Workers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -24,7 +25,7 @@ builder.Services.AddOptions<KafkaOptions>()
     .ValidateOnStart();
 
 
-builder.Services.AddHttpClient<KafkaWorker>((sp, client) =>
+builder.Services.AddHttpClient<IWikiStreamService, WikiStreamService>((sp, client) =>
 {
     var options = sp.GetRequiredService<IOptions<WikiOptions>>().Value;
 
