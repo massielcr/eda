@@ -1,0 +1,61 @@
+confluent login --save
+
+confluent environment create wikimedia-environment
+
+confluent environment list
+
+confluent environment use <env-id>
+
+confluent kafka cluster create wikimedia-cluster --cloud azure --region canadacentral --type basic
+
+confluent kafka cluster list
+
+confluent kafka cluster use <cluster-id>
+
+confluent api-key create --resource <cluster-id>
+
+confluent kafka topic create wikimedia-recentchange
+
+
+
+DROP TABLE IF EXISTS `wikimedia-recentchange-counter`;
+
+CREATE TABLE `wikimedia-recentchange-counter` (
+  `key` STRING,
+  `window_start` TIMESTAMP(3),
+  `window_end` TIMESTAMP(3),
+  `domains` ARRAY<ROW<`domain` STRING, `domain_count` BIGINT>>
+)
+DISTRIBUTED BY (`key`) INTO 1 BUCKETS
+WITH (
+  'changelog.mode' = 'append',
+  'key.format' = 'raw',
+  'value.format' = 'json-registry'
+);
+
+INSERT INTO `wikimedia-recentchange-counter`
+SELECT 
+  'latest' AS `key`,
+  window_start,
+  window_end,
+  ARRAY_AGG(ROW(`domain`, `domain_count`)) AS `domains`
+FROM (
+  SELECT 
+    REGEXP_EXTRACT(meta.uri, '^https?://(?:www\.)?([^/?#:]+)', 1) AS `domain`,
+    window_start,
+    window_end,
+    COUNT(*) AS `domain_count`
+  FROM TABLE(
+    TUMBLE(TABLE `wikimedia-recentchange`, DESCRIPTOR(`$rowtime`), INTERVAL '10' SECOND)
+  )
+  WHERE meta.uri IS NOT NULL
+  GROUP BY 
+    REGEXP_EXTRACT(meta.uri, '^https?://(?:www\.)?([^/?#:]+)', 1),
+    window_start,
+    window_end
+)
+GROUP BY window_start, window_end;
+
+
+
+

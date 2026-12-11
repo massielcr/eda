@@ -1,6 +1,6 @@
 ﻿using Confluent.Kafka;
-using ConfluentWikiEditStreamConsumer.Configuration;
 using ConfluentWikiEditStreamConsumer.Models;
+using ConfluentWikiEditStreamConsumerAggregator.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -9,7 +9,7 @@ namespace ConfluentWikiEditStreamConsumer.Workers
 {
     public class ConsumerAgregatorWorker(IConsumer<string, WikiChangeDomainCount> consumer, IOptions<KafkaOptions> options, ILogger<ConsumerAgregatorWorker> logger) : BackgroundService
     {
-        private const string TopicName = "wikimedia-domain-counts";
+        private const string TopicName = "wikimedia-recentchange-counter";
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
@@ -23,9 +23,9 @@ namespace ConfluentWikiEditStreamConsumer.Workers
                 {
                     try
                     {
-                        ConsumeResult<string, WikiChangeDomainCount> consumeResult = consumer.Consume();
+                        ConsumeResult<string, WikiChangeDomainCount> consumeResult = consumer.Consume(stoppingToken);
 
-                        Display(consumeResult.Message.Key, consumeResult.Message.Value);
+                        Display(consumeResult.Message.Value);
 
                         if (!options.Value.EnableAutoCommit)
                         {
@@ -44,7 +44,7 @@ namespace ConfluentWikiEditStreamConsumer.Workers
             }
             catch(OperationCanceledException ex) when (stoppingToken.IsCancellationRequested)
             {
-                logger.LogInformation("Consumer cancelled");
+                logger.LogInformation(ex, "Consumer cancelled");
             }
             finally
             {
@@ -52,11 +52,23 @@ namespace ConfluentWikiEditStreamConsumer.Workers
             }
         }
 
-        private void Display(string key, WikiChangeDomainCount domainCount)
+        private void Display(WikiChangeDomainCount changesCounter)
         {
-            Console.WriteLine($" domain: {key}");
-            Console.WriteLine($" count: {domainCount.Count}");
+            var start = DateTimeOffset.FromUnixTimeMilliseconds(changesCounter.WindowStart).UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss");
+            var end = DateTimeOffset.FromUnixTimeMilliseconds(changesCounter.WindowEnd).UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss");
+
+            Console.WriteLine($" {"Domains:",-38} | Changes:");
+
+            foreach (var entry in changesCounter.Domains.OrderByDescending(x => x.DomainCount))
+            {
+                Console.WriteLine($" {entry.Domain,-38} | {entry.DomainCount}");
+            }
+
+            Console.WriteLine();
+            Console.WriteLine($" Total Domains: {changesCounter.Domains.Count} | Start (UTC): {start} | End (UTC): {end}");
             Console.WriteLine("------");
+
+
         }
     }
 }

@@ -1,7 +1,11 @@
 <Solution>
   <Folder Name="/Confluent WikiEditStream/">
     <Project Path="ConfluentWikiEditStreamConsumer/ConfluentWikiEditStreamConsumer.csproj" />
+    <Project Path="ConfluentWikiEditStreamConsumerAggregator/ConfluentWikiEditStreamConsumerAggregator.csproj" />
     <Project Path="ConfluentWikiEditStreamProducer/ConfluentWikiEditStreamProducer.csproj" />
+  </Folder>
+  <Folder Name="/Confluent WikiEditStream/IaC/">
+    <File Path="Scripts.txt" />
   </Folder>
   <Folder Name="/Confluent/">
     <Project Path="ConfluentConsumer/ConfluentConsumer.csproj" />

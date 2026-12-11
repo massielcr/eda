@@ -24,14 +24,14 @@ namespace ConfluentWikiEditStreamConsumer.Configuration
 
         public string GroupId { get; set; } = string.Empty;
 
-        public ConsumerConfig ToConsumerConfig(string groupIdSuffix = "")
+        public ConsumerConfig ToConsumerConfig()
         {
             var config = new ConsumerConfig()
             {
                 BootstrapServers = BootstrapServers,
                 AutoOffsetReset = AutoOffsetReset,
                 EnableAutoCommit = EnableAutoCommit,
-                GroupId = !string.IsNullOrWhiteSpace(groupIdSuffix) ? $"{GroupId}-{groupIdSuffix}" : GroupId
+                GroupId = GroupId
             };
 
             if (SecurityProtocol == SecurityProtocol.SaslSsl)

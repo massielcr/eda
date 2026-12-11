@@ -56,21 +56,14 @@ namespace ConfluentWikiEditStreamConsumer.Workers
 
         private void Display(string key, WikiChange change)
         {
-            try
-            {
-                Console.WriteLine($"Consume {key}");
-                Console.WriteLine($" title: {change.Title}");
-                Console.WriteLine($" title_url: {change.TitleUrl}");
-                Console.WriteLine($" comment: {change.Comment}");
-                Console.WriteLine($" topic: {change.Meta?.Topic}");
-                Console.WriteLine($" partition: {change.Meta?.Partition}");
-                Console.WriteLine($" offset: {change.Meta?.OffSet}");
-                Console.WriteLine("------");
-            }
-            catch (JsonException ex)
-            {
-                logger.LogWarning(ex, "Skipping malformed JSON message: {Key}", key);
-            }
+            Console.WriteLine($"Consume {key}");
+            Console.WriteLine($" title: {change.Title}");
+            Console.WriteLine($" title_url: {change.TitleUrl}");
+            Console.WriteLine($" comment: {change.Comment}");
+            Console.WriteLine($" topic: {change.Meta?.Topic}");
+            Console.WriteLine($" partition: {change.Meta?.Partition}");
+            Console.WriteLine($" offset: {change.Meta?.OffSet}");
+            Console.WriteLine("------");
         }
     }
 }
