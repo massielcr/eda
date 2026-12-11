@@ -1,4 +1,5 @@
 ﻿using ConfluentWikiEditStreamProducer.Configuration;
+using ConfluentWikiEditStreamProducer.Models;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Runtime.CompilerServices;
@@ -8,7 +9,7 @@ namespace ConfluentWikiEditStreamProducer.Services
 {
     public class WikiStreamService(IOptions<WikiOptions> options, HttpClient httpClient, ILogger<WikiStreamService> logger) : IWikiStreamService
     {
-        public async IAsyncEnumerable<(string uri, string jsonData)> GetWikieditStream([EnumeratorCancellation] CancellationToken cancellationToken = default)
+        public async IAsyncEnumerable<(string uri, WikiChange change)> GetWikieditStream([EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             while (!cancellationToken.IsCancellationRequested)
             {
@@ -38,7 +39,7 @@ namespace ConfluentWikiEditStreamProducer.Services
                 {
                     while (reader is not null && !cancellationToken.IsCancellationRequested)
                     {
-                        (string uri, string jsonData)? item = null;
+                        (string uri, WikiChange change)? item = null;
 
                         try
                         {
@@ -52,15 +53,20 @@ namespace ConfluentWikiEditStreamProducer.Services
                             if (openBraceIndex < 0) { continue; }
 
                             string jsonData = line[openBraceIndex..];
+                            WikiChange? wikiChange = JsonSerializer.Deserialize<WikiChange>(jsonData);
 
-                            if (TryGetUri(jsonData, out string uri))
+                            if (wikiChange is not null && wikiChange.Meta is not null && !string.IsNullOrWhiteSpace(wikiChange.Meta.Uri))
                             {
-                                item = (uri, jsonData);
-                            }
+                                item = (wikiChange.Meta.Uri, wikiChange);
+                            }                            
                         }
                         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                         {
                             yield break;
+                        }
+                        catch (JsonException ex)
+                        {
+                            logger.LogWarning(ex, "Json Error");
                         }
                         catch (Exception ex)
                         {

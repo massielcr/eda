@@ -1,7 +1,9 @@
-﻿namespace ConfluentWikiEditStreamProducer.Services
+﻿using ConfluentWikiEditStreamProducer.Models;
+
+namespace ConfluentWikiEditStreamProducer.Services
 {
     public interface IWikiStreamService
     {
-        IAsyncEnumerable<(string uri, string jsonData)> GetWikieditStream(CancellationToken cancellationToken = default);
+        IAsyncEnumerable<(string uri, WikiChange change)> GetWikieditStream(CancellationToken cancellationToken = default);
     }
 }

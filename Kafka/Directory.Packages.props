@@ -6,6 +6,10 @@
   <ItemGroup>
     <!-- Main App Packages -->
     <PackageVersion Include="Confluent.Kafka" Version="2.16.0" />
+	<PackageVersion Include="Confluent.SchemaRegistry" Version="2.16.0" />
+	<PackageVersion Include="Confluent.SchemaRegistry.Serdes.Json" Version="2.16.0" />
+	  
+	  
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
     <PackageVersion Include="Microsoft.Extensions.Http" Version="8.0.1" />
 

@@ -1,5 +1,6 @@
 ﻿using Confluent.Kafka;
 using ConfluentWikiEditStreamConsumer.Configuration;
+using ConfluentWikiEditStreamProducer.Models;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -7,7 +8,7 @@ using System.Text.Json;
 
 namespace ConfluentWikiEditStreamConsumer.Workers
 {
-    public class ConsumerWorker(IConsumer<string, string> consumer, IOptions<KafkaOptions> options, ILogger<ConsumerWorker> logger) : BackgroundService
+    public class ConsumerWorker(IConsumer<string, WikiChange> consumer, IOptions<KafkaOptions> options, ILogger<ConsumerWorker> logger) : BackgroundService
     {
         private const string TopicName = "wikimedia-recentchange";
 
@@ -23,7 +24,7 @@ namespace ConfluentWikiEditStreamConsumer.Workers
                 {
                     try
                     {
-                        ConsumeResult<string, string> consumeResult = consumer.Consume(stoppingToken);
+                        ConsumeResult<string, WikiChange> consumeResult = consumer.Consume(stoppingToken);
                         if (consumeResult?.Message is null) { continue; }
 
                         Display(consumeResult.Message.Key, consumeResult.Message.Value);
@@ -53,60 +54,23 @@ namespace ConfluentWikiEditStreamConsumer.Workers
             }           
         }
 
-        private void Display(string key, string jsonData)
+        private void Display(string key, WikiChange change)
         {
             try
             {
-                using JsonDocument jsonDocument = JsonDocument.Parse(jsonData);
-                JsonElement jsonElement = jsonDocument.RootElement;
-
-                if (jsonElement.ValueKind != JsonValueKind.Object)
-                {
-                    logger.LogWarning("Skipping Kafka message with a non-object JSON root: {Key}", key);
-                    return;
-                }
-
-                string title = ReadString(jsonElement, "title");
-                string titleUrl = ReadString(jsonElement, "title_url");
-                string comment = ReadString(jsonElement, "comment");
-
-                string topic = "";
-                int partition = 0;
-                long offset = 0;
-
-                if (jsonElement.TryGetProperty("meta", out JsonElement meta) &&
-                    meta.ValueKind == JsonValueKind.Object)
-                {
-                    topic = ReadString(meta, "topic");
-
-                    if (meta.TryGetProperty("partition", out JsonElement partitionProp))
-                        partitionProp.TryGetInt32(out partition);
-
-                    if (meta.TryGetProperty("offset", out JsonElement offsetProp))
-                        offsetProp.TryGetInt64(out offset);
-                }
-
                 Console.WriteLine($"Consume {key}");
-                Console.WriteLine($" title: {title}");
-                Console.WriteLine($" title_url: {titleUrl}");
-                Console.WriteLine($" comment: {comment}");
-                Console.WriteLine($" topic: {topic}");
-                Console.WriteLine($" partition: {partition}");
-                Console.WriteLine($" offset: {offset}");
+                Console.WriteLine($" title: {change.Title}");
+                Console.WriteLine($" title_url: {change.TitleUrl}");
+                Console.WriteLine($" comment: {change.Comment}");
+                Console.WriteLine($" topic: {change.Meta?.Topic}");
+                Console.WriteLine($" partition: {change.Meta?.Partition}");
+                Console.WriteLine($" offset: {change.Meta?.OffSet}");
                 Console.WriteLine("------");
             }
             catch (JsonException ex)
             {
                 logger.LogWarning(ex, "Skipping malformed JSON message: {Key}", key);
             }
-        }
-
-        private static string ReadString(JsonElement element, string propertyName)
-        {
-            return element.TryGetProperty(propertyName, out JsonElement value) &&
-                   value.ValueKind == JsonValueKind.String
-                ? value.GetString() ?? ""
-                : "";
         }
     }
 }

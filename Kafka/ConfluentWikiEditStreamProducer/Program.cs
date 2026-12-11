@@ -1,5 +1,8 @@
 ﻿using Confluent.Kafka;
+using Confluent.SchemaRegistry;
+using Confluent.SchemaRegistry.Serdes;
 using ConfluentWikiEditStreamProducer.Configuration;
+using ConfluentWikiEditStreamProducer.Models;
 using ConfluentWikiEditStreamProducer.Services;
 using ConfluentWikiEditStreamProducer.Workers;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +27,12 @@ builder.Services.AddOptions<KafkaOptions>()
     .Validate(o => !string.IsNullOrWhiteSpace(o.SaslPassword), "Kafka:SaslPassword is required.")
     .ValidateOnStart();
 
+builder.Services.AddOptions<KafkaSchemaRegistryOptions>()
+    .Bind(builder.Configuration.GetSection(KafkaSchemaRegistryOptions.SectionName))
+    .Validate(o => Uri.TryCreate(o.Url, UriKind.Absolute, out _), "KafkaSchemaRegistry:Url is required.")
+    .Validate(o => !string.IsNullOrWhiteSpace(o.BasicAuthUserInfo), "KafkaSchemaRegistry:BasicAuthUserInfo is required.")
+    .ValidateOnStart();
+
 
 builder.Services.AddHttpClient<IWikiStreamService, WikiStreamService>((sp, client) =>
 {
@@ -35,11 +44,26 @@ builder.Services.AddHttpClient<IWikiStreamService, WikiStreamService>((sp, clien
 });
 
 
-builder.Services.AddSingleton<IProducer<string, string>>(sp =>
+builder.Services.AddSingleton<ISchemaRegistryClient>(sp =>
+{
+    var options = sp.GetRequiredService<IOptions<KafkaSchemaRegistryOptions>>().Value;
+    return new CachedSchemaRegistryClient(options.ToSchemaRegistryConfig());
+});
+
+builder.Services.AddSingleton<IProducer<string, WikiChange>>(sp =>
 {
     var options = sp.GetRequiredService<IOptions<KafkaOptions>>().Value;
+    var schemaRegistry = sp.GetRequiredService<ISchemaRegistryClient>();
 
-    return new ProducerBuilder<string, string>(options.ToProducerConfig()).Build();
+    var serializerConfig = new JsonSerializerConfig
+    {
+        AutoRegisterSchemas = false,
+        UseLatestVersion = true
+    };
+
+    return new ProducerBuilder<string, WikiChange>(options.ToProducerConfig())
+            .SetValueSerializer(new JsonSerializer<WikiChange>(schemaRegistry, serializerConfig))
+            .Build();
 });
 
 

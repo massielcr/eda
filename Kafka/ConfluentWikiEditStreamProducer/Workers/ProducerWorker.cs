@@ -1,11 +1,12 @@
 ﻿using Confluent.Kafka;
+using ConfluentWikiEditStreamProducer.Models;
 using ConfluentWikiEditStreamProducer.Services;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace ConfluentWikiEditStreamProducer.Workers
 {
-    public class ProducerWorker(IProducer<string, string> producer, IWikiStreamService wikiStreamService, ILogger<ProducerWorker> logger) : BackgroundService
+    public class ProducerWorker(IProducer<string, WikiChange> producer, IWikiStreamService wikiStreamService, ILogger<ProducerWorker> logger) : BackgroundService
     {
         private const string TopicName = "wikimedia-recentchange";
 
@@ -15,14 +16,14 @@ namespace ConfluentWikiEditStreamProducer.Workers
 
             try
             {
-                await foreach ((string uri, string jsonData) item in wikiStreamService.GetWikieditStream(stoppingToken))
+                await foreach ((string uri, WikiChange change) item in wikiStreamService.GetWikieditStream(stoppingToken))
                 {
                     if (stoppingToken.IsCancellationRequested)
                     {
                         break;
                     }
 
-                    await ProduceAsync(item.uri, item.jsonData, stoppingToken);
+                    await ProduceAsync(item.uri, item.change, stoppingToken);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
@@ -41,36 +42,28 @@ namespace ConfluentWikiEditStreamProducer.Workers
             }
         }
 
-        private Task ProduceAsync(string key, string value, CancellationToken cancellationToken)
+        private async Task ProduceAsync(string key, WikiChange value, CancellationToken stoppingToken)
         {
-            var tcs = new TaskCompletionSource<DeliveryResult<string, string>>();
+            var tcs = new TaskCompletionSource<DeliveryResult<string, WikiChange>>();
 
             try
             {
-                producer.Produce(TopicName, new Message<string, string> { Key = key, Value = value },
-                    deliveryReport =>
-                    {
-                        if (deliveryReport.Error.IsError)
-                        {
-                            logger.LogError("Delivery failed for key {Key}: {ErrorCode} - {ErrorReason}",
-                                key, deliveryReport.Error.Code, deliveryReport.Error.Reason);
-                            tcs.SetException(new KafkaException(deliveryReport.Error));
-                        }
-                        else
-                        {
-                            logger.LogDebug("Message delivered to {Topic}[{Partition}] at offset {Offset}",
-                                deliveryReport.Topic, deliveryReport.TopicPartition.Partition, deliveryReport.Offset);
-                            tcs.SetResult(deliveryReport);
-                        }
-                    });
+                DeliveryResult<string, WikiChange> deliveryResult = await producer.ProduceAsync(TopicName,
+                                                                            new Message<string, WikiChange> { Key = key, Value = value },
+                                                                            stoppingToken);
+
+                logger.LogDebug(
+                    "Delivered '{Key}' to {Topic} [{Partition}] @ {Offset}",
+                    key,
+                    deliveryResult.Topic,
+                    deliveryResult.Partition.Value,
+                    deliveryResult.Offset.Value);
             }
             catch (Exception ex)
             {
                 logger.LogError(ex, "Error producing message for key {Key}", key);
                 tcs.SetException(ex);
             }
-
-            return tcs.Task;
         }
     }
 }
