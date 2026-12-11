@@ -3,6 +3,7 @@ using Confluent.Kafka.SyncOverAsync;
 using Confluent.SchemaRegistry;
 using Confluent.SchemaRegistry.Serdes;
 using ConfluentWikiEditStreamConsumer.Configuration;
+using ConfluentWikiEditStreamConsumer.Models;
 using ConfluentWikiEditStreamConsumer.Workers;
 using ConfluentWikiEditStreamProducer.Models;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,7 +42,17 @@ builder.Services.AddSingleton<IConsumer<string, WikiChange>>(sp =>
                 .Build();
 });
 
+builder.Services.AddSingleton<IConsumer<string, WikiChangeDomainCount>>(sp =>
+{
+    var options = sp.GetRequiredService<IOptions<KafkaOptions>>().Value;
+
+    return new ConsumerBuilder<string, WikiChangeDomainCount>(options.ToConsumerConfig("domain-counts"))
+                .SetValueDeserializer(new JsonDeserializer<WikiChangeDomainCount>().AsSyncOverAsync())
+                .Build();
+});
+
 builder.Services.AddHostedService<ConsumerWorker>();
+builder.Services.AddHostedService<ConsumerAgregatorWorker>();
 
 using IHost host = builder.Build();
 
