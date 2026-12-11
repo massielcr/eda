@@ -8,6 +8,9 @@ using ConfluentWikiEditStreamProducer.Workers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Newtonsoft.Json;
+using NJsonSchema.Generation;
+using NJsonSchema.NewtonsoftJson.Generation;
 
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -61,8 +64,16 @@ builder.Services.AddSingleton<IProducer<string, WikiChange>>(sp =>
         UseLatestVersion = true
     };
 
+    var generatorSettings = new NewtonsoftJsonSchemaGeneratorSettings
+    {
+        SerializerSettings = new JsonSerializerSettings
+        {
+            NullValueHandling = NullValueHandling.Ignore
+        }
+    };
+
     return new ProducerBuilder<string, WikiChange>(options.ToProducerConfig())
-            .SetValueSerializer(new JsonSerializer<WikiChange>(schemaRegistry, serializerConfig))
+            .SetValueSerializer(new JsonSerializer<WikiChange>(schemaRegistry, serializerConfig, generatorSettings))
             .Build();
 });
 
